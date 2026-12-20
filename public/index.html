@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Roti Manis — TikTok LIVE, Profil & Downloader</title>
+<title>Roti Manis — Downloader & Profil</title>
 <meta name="claude:search" content="Roti Manis adalah web downloader sederhana tanpa login dan tanpa iklan. Unduh video TikTok tanpa watermark, foto, MP3, lihat profil dan story anonim TikTok dan Instagram. Tampilan putih, hitam, merah ala Apple.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Download video, lihat profil publik, dan pantau aktivitas TikTok LIVE tanpa login. Gratis dan tanpa iklan.">
+<meta name="description" content="Download video, lihat profil publik, dan pantau akun tanpa login. Gratis dan tanpa iklan.">
 <meta name="theme-color" content="#e11d2e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M12 28c-4-10 4-18 20-18s24 8 20 18c3 2 4 5 4 8v14a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V36c0-3 1-6 4-8z' fill='%23e11d2e'/%3E%3C/svg%3E">
 <style>
@@ -45,7 +45,7 @@ input:focus{border-color:var(--red);box-shadow:0 0 0 4px rgba(225,29,46,.12)}
 .grid img{width:100%;height:100%;object-fit:cover;display:block}
 .grid a.btn{position:absolute;left:6px;right:6px;bottom:6px;padding:7px;font-size:13px;border-radius:10px}
 .stats{display:flex;gap:18px;margin-top:8px;flex-wrap:wrap}.stats b{display:block;font-size:17px}
-.live-panel{display:grid;gap:12px}.live-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.live-state{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--mu)}.live-state:before{content:'';width:8px;height:8px;border-radius:50%;background:#9a9a9f}.live-state[data-state=connected]:before{background:#22c55e}.live-state[data-state=connecting]:before{background:#f59e0b}.live-state[data-state=failed]:before,.live-state[data-state=disconnected]:before{background:var(--red)}.live-actions{display:flex;gap:8px;flex-wrap:wrap}.live-actions .btn{padding:10px 13px;font-size:14px}.live-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:7px}.live-metric{background:var(--bg);border:1px solid var(--ln);border-radius:13px;padding:10px;text-align:center;min-width:0}.live-metric b{display:block;font-size:18px}.live-metric span{display:block;color:var(--mu);font-size:12px}.live-feed{max-height:480px;min-height:180px;overflow:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--ln);border-radius:16px;padding:8px}.live-item{display:grid;grid-template-columns:36px minmax(0,1fr);gap:9px;align-items:start;padding:9px 5px;border-bottom:1px solid var(--ln)}.live-item:last-child{border-bottom:0}.live-item img{width:36px;height:36px;object-fit:cover;border-radius:50%;background:var(--card)}.live-item .live-user{font-size:13px;font-weight:700;display:block;overflow-wrap:anywhere}.live-item .live-message{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.live-item .live-time{font-size:11px;color:var(--mu);margin-top:2px}.live-empty{padding:32px 12px;text-align:center;color:var(--mu);font-size:14px}.live-profile{font-size:13px;color:var(--red);font-weight:700;text-decoration:none}.live-note{font-size:12px;color:var(--mu)}
+
 .err{color:var(--red);font-weight:500;text-align:center}
 .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
 section{margin-top:56px}
@@ -70,7 +70,7 @@ footer a{color:var(--red);font-weight:700;text-decoration:none}
 <header>
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 28c-4-10 4-18 20-18s24 8 20 18c3 2 4 5 4 8v14a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V36c0-3 1-6 4-8z" fill="#e11d2e"/><path d="M22 24l6 8M32 21l6 11M42 24l5 8" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
   <h1>Roti <b>Manis</b></h1>
-  <p class="sub">Download video, lihat profil publik, dan pantau aktivitas TikTok LIVE. Tanpa login, tanpa iklan.</p>
+  <p class="sub">Download video, lihat profil publik, dan pantau akun. Tanpa login, tanpa iklan.</p>
 </header>
 
 <div class="seg pl" id="pl"></div>
@@ -91,7 +91,6 @@ footer a{color:var(--red);font-weight:700;text-decoration:none}
     <div><i>05</i><h3>No login</h3><p>Nggak perlu daftar atau masuk akun. Tempel, pilih, selesai.</p></div>
     <div><i>06</i><h3>No iklan</h3><p>Bersih dari iklan dan popup. Gratis dipakai.</p></div>
     <div><i>07</i><h3>Pantau akun</h3><p>Simpan akun TikTok atau IG, lalu cek perubahan pengikut, postingan, dan bio.</p></div>
-    <div><i>08</i><h3>Aktivitas LIVE</h3><p>Pantau gift, like, follow, share, anggota bergabung, dan jumlah penonton LIVE publik tanpa login TikTok.</p></div>
   </div>
 </section>
 
@@ -122,9 +121,9 @@ const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){k===
 // Cara gratis untuk Story IG: isi alamat web viewer pilihanmu, pakai {user} sebagai tempat username. Contoh: 'https://situs-viewer.com/stories/{user}'
 const IG_VIEWER='';
 const PL={tiktok:'TikTok',instagram:'Instagram',lain:'Lainnya'};
-const MD={download:'Download',profil:'Profil',story:'Story',pantau:'Pantau',live:'LIVE'};
-const MODES={tiktok:['download','profil','story','pantau','live'],instagram:['download','profil','story','pantau'],lain:['download']};
-const HINT={tiktok:{download:'Tempel link video atau foto TikTok',profil:'Username TikTok, contoh: rmikrnwn',story:'Username TikTok',pantau:'Username TikTok yang mau dipantau',live:'Username kreator TikTok yang sedang LIVE, contoh: @namaakun'},instagram:{download:'Tempel link Reel, foto, atau video Instagram',profil:'Username Instagram',story:'Username Instagram',pantau:'Username Instagram yang mau dipantau'},lain:{download:'Tempel link X (Twitter) atau Pinterest'}};
+const MD={download:'Download',profil:'Profil',story:'Story',pantau:'Pantau'};
+const MODES={tiktok:['download','profil','story','pantau'],instagram:['download','profil','story','pantau'],lain:['download']};
+const HINT={tiktok:{download:'Tempel link video atau foto TikTok',profil:'Username TikTok, contoh: rmikrnwn',story:'Username TikTok',pantau:'Username TikTok yang mau dipantau'},instagram:{download:'Tempel link Reel, foto, atau video Instagram',profil:'Username Instagram',story:'Username Instagram',pantau:'Username Instagram yang mau dipantau'},lain:{download:'Tempel link X (Twitter) atau Pinterest'}};
 const QS={nowm:'Tanpa watermark',wm:'Dengan watermark',mp3:'MP3 saja'};
 const S={p:'tiktok',m:'download',q:'nowm'};
 const img=(s,c)=>h('img',{src:s||'',class:c||'',referrerpolicy:'no-referrer',loading:'lazy',alt:''});
@@ -138,8 +137,8 @@ function draw(){
   const dq=S.m==='download';$('#qs').style.display=dq?'flex':'none';
   const qk=S.p==='tiktok'?['nowm','wm','mp3']:['nowm','mp3'];if(!qk.includes(S.q))S.q='nowm';
   seg($('#qs'),Object.assign({},QS,S.p==='tiktok'?{}:{nowm:'Video / foto'}),qk,S.q,k=>{S.q=k;draw()});
-  $('#q').placeholder=HINT[S.p][S.m];$('#hint').textContent=dq?'':S.m==='pantau'?'Hanya data publik. Daftar disimpan di browsermu sendiri.':S.m==='live'?'Pantau aktivitas LIVE publik. Komentar tidak ditampilkan. Tidak perlu login TikTok.':'Anonim: akunmu tidak dibutuhkan dan pemilik tidak tahu.';
-  $('#go').textContent=dq?'Download':S.m==='pantau'?'Pantau':S.m==='live'?'Sambungkan LIVE':'Cari';
+  $('#q').placeholder=HINT[S.p][S.m];$('#hint').textContent=dq?'':S.m==='pantau'?'Hanya data publik. Daftar disimpan di browsermu sendiri.':'Anonim: akunmu tidak dibutuhkan dan pemilik tidak tahu.';
+  $('#go').textContent=dq?'Download':S.m==='pantau'?'Pantau':'Cari';
 }
 const API='/.netlify/functions/api';let DIRECT=false;
 async function direct(p){
@@ -213,9 +212,7 @@ function showStory(d){
 const WK='rm_watch',sleep=t=>new Promise(r=>setTimeout(r,t));
 const wget=()=>{try{return JSON.parse(localStorage.getItem(WK)||'{}')}catch{return{}}};
 const wset=o=>{try{localStorage.setItem(WK,JSON.stringify(o))}catch{}};
-let liveSource=null,liveKeepAlive=null;
-function stopLive(){if(liveSource){liveSource.close();liveSource=null}if(liveKeepAlive){clearInterval(liveKeepAlive);liveKeepAlive=null}}
-const reset=()=>{if(S.m!=='live')stopLive();if(S.m==='pantau')renderWatch();else $('#out').replaceChildren()};
+const reset=()=>{if(S.m==='pantau')renderWatch();else $('#out').replaceChildren()};
 function diff(a,b){const c=[];for(const k in b.stats){const d=(b.stats[k]||0)-((a.stats||{})[k]||0);if(d)c.push(k+' '+(d>0?'+':'')+d)}
   if(a.bio!==b.bio)c.push('Bio berubah');if(a.name!==b.name)c.push('Nama berubah');if(a.priv!==b.priv)c.push('Akun jadi '+(b.priv?'privat':'publik'));return c}
 async function refresh(key,p,q){
@@ -258,80 +255,6 @@ async function warmInstagramService(){
     return true;
   }catch(e){console.warn('Roti Manis companion warm-up:',e.message||e);return false}
 }
-async function liveServiceUrl(){
-  let r,j;
-  try{r=await fetch(API+'?a=ping',{cache:'no-store',signal:AbortSignal.timeout(12000)});j=await r.json()}
-  catch(e){throw new Error('Backend Netlify belum dapat dihubungi. Deploy proyek melalui GitHub dan pastikan /.netlify/functions/api?a=ping membalas JSON.')}
-  if(!r.ok||!j.ok)throw new Error('Backend situs belum aktif. Deploy ulang proyek Roti Manis terlebih dahulu.');
-  const base=String(j.live_service_url||'').trim().replace(/\/+$/,'');
-  if(!base)return '';
-  try{const parsed=new URL(base);if(!['https:','http:'].includes(parsed.protocol))throw new Error('URL layanan bukan HTTP/HTTPS.');if(location.protocol==='https:'&&parsed.protocol!=='https:')throw new Error('LIVE_SERVICE_URL harus memakai HTTPS agar browser tidak memblokir koneksi campuran.')}
-  catch(e){throw new Error('LIVE_SERVICE_URL tidak valid: '+e.message)}
-  try{await waitForCompanionHealth(base,'Server LIVE',100000)}
-  catch(e){throw new Error('Server LIVE belum sehat atau CORS belum mengizinkan https://roti-manis.netlify.app. Periksa '+base+'/health dan LIVE_ALLOWED_ORIGINS pada host LIVE. Detail: '+e.message)}
-  return base;
-}
-function liveStatus(el,state,message){el.dataset.state=state||'connecting';el.textContent=message||'Menghubungkan…'}
-function showLiveItem(feed,type,data){
-  const u=data.user||{},name=u.nickname||u.username||'Pengguna TikTok';
-  const userLink=h('a',{class:'live-user',href:u.username?'https://www.tiktok.com/@'+encodeURIComponent(u.username):'#',target:'_blank',rel:'noopener noreferrer'},name+(u.username&&u.username!==name?' · @'+u.username:''));
-  let activity='';
-  if(type==='gift')activity='Mengirim '+(data.giftName||'gift')+(data.count>1?' ×'+data.count:'');
-  else if(type==='like')activity='Memberi '+(data.count||1)+' like';
-  else if(type==='follow')activity='Mulai mengikuti akun';
-  else if(type==='share')activity='Membagikan LIVE';
-  else if(type==='member')activity='Bergabung ke LIVE';
-  else return;
-  const body=h('div',{},userLink,h('div',{class:'live-message'},activity),h('div',{class:'live-time'},new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'})));
-  const avatar=u.avatar?h('img',{src:u.avatar,alt:'',loading:'lazy',referrerpolicy:'no-referrer'}):h('div',{style:'width:36px;height:36px;border-radius:50%;background:var(--card)'});
-  const row=h('div',{class:'live-item'},avatar,body);
-  feed.append(row);
-  while(feed.children.length>120)feed.firstElementChild.remove();
-  feed.scrollTop=feed.scrollHeight;
-}
-async function startLiveReader(input){
-  stopLive();
-  const username=handleOf(input).replace(/[^A-Za-z0-9._]/g,'');
-  if(!/^[A-Za-z0-9._]{2,24}$/.test(username))throw new Error('Username TikTok tidak valid. Masukkan @username yang benar.');
-  const base=await liveServiceUrl();
-  if(!base)throw new Error('Layanan LIVE belum dipasang. Jalankan folder live-service pada host Node.js, lalu isi LIVE_SERVICE_URL di Environment Variables Netlify.');
-  if(typeof EventSource==='undefined')throw new Error('Browser ini tidak mendukung koneksi LIVE. Coba browser versi terbaru.');
-
-  const status=h('span',{class:'live-state', 'data-state':'connecting'},'Menghubungkan…');
-  const metrics=h('div',{class:'live-metrics'});
-  const feed=h('div',{class:'live-feed'},h('div',{class:'live-empty'},'Menunggu aktivitas LIVE…'));
-  const profile=h('a',{class:'live-profile',href:'https://www.tiktok.com/@'+encodeURIComponent(username),target:'_blank',rel:'noopener noreferrer'},'Lihat profil @'+username);
-  const stopButton=h('button',{class:'btn ghost',onclick:()=>{stopLive();liveStatus(status,'disconnected','Terputus')}} ,'Putuskan');
-  const clearButton=h('button',{class:'btn ghost',onclick:()=>feed.replaceChildren(h('div',{class:'live-empty'},'Aktivitas dibersihkan. Menunggu aktivitas baru…'))},'Bersihkan aktivitas');
-  $('#out').replaceChildren(h('div',{class:'card live-panel'},h('div',{class:'live-head'},h('div',{},h('p',{class:'t'},'TikTok LIVE · @'+username),status),profile),metrics,h('div',{class:'live-actions'},clearButton,stopButton),feed,h('p',{class:'live-note'},'Menampilkan gift, like, follow, share, anggota bergabung, dan jumlah penonton dari LIVE publik. Komentar tidak diproses atau ditampilkan.')));
-
-  const counts={gift:0,like:0,follow:0,share:0,member:0,viewers:'—'};
-  const paintMetrics=()=>metrics.replaceChildren(
-    ...[['Gift',counts.gift],['Like',counts.like],['Follow',counts.follow],['Share',counts.share],['Gabung',counts.member],['Penonton',counts.viewers]].map(([label,value])=>h('div',{class:'live-metric'},h('b',{},typeof value==='number'?fmt(value):String(value)),h('span',{},label)))
-  );
-  paintMetrics();
-  const endpoint=new URL('/events',base);endpoint.searchParams.set('username',username);
-  const source=new EventSource(endpoint.toString());liveSource=source;
-  // Render Free services can sleep when idle; a small health request keeps an
-  // actively watched LIVE service awake. The timer stops with the EventSource.
-  liveKeepAlive=setInterval(()=>{fetch(base+'/health',{cache:'no-store',mode:'cors'}).catch(()=>{})},5*60*1000);
-  source.addEventListener('status',event=>{
-    let data={};try{data=JSON.parse(event.data)}catch{}
-    if(data.state==='connected')liveStatus(status,'connected','LIVE tersambung');
-    else if(data.state==='connecting')liveStatus(status,'connecting','Menghubungkan ke LIVE…');
-    else if(data.state==='ended')liveStatus(status,'disconnected','LIVE berakhir');
-    else if(data.state==='failed')liveStatus(status,'failed',data.message||'Gagal tersambung');
-    else if(data.state==='disconnected')liveStatus(status,'disconnected',data.message||'Koneksi terputus');
-  });
-  for(const type of ['gift','like','follow','share','member'])source.addEventListener(type,event=>{
-    let data;try{data=JSON.parse(event.data)}catch{return}
-    if(feed.querySelector('.live-empty'))feed.replaceChildren();
-    counts[type]=(counts[type]||0)+(Number(data.count)||1);paintMetrics();showLiveItem(feed,type,data);
-  });
-  source.addEventListener('viewers',event=>{let data;try{data=JSON.parse(event.data)}catch{return}counts.viewers=data.count||'—';paintMetrics()});
-  source.addEventListener('live-error',event=>{let data;try{data=JSON.parse(event.data)}catch{}liveStatus(status,'failed',data.message||'Layanan LIVE mengalami kendala')});
-  source.onerror=()=>{if(liveSource!==source)return;if(source.readyState===EventSource.CLOSED)liveStatus(status,'failed','Koneksi ditutup server. Periksa log host LIVE.');else liveStatus(status,'connecting','Koneksi terganggu · mencoba lagi…')};
-}
 function setup(){$('#out').replaceChildren(h('div',{class:'card'},h('p',{class:'t'},'Story Instagram butuh satu kali setup'),h('p',{class:'mu',style:'margin:0 0 8px'},'Roti Manis memakai service open-source Instagrapi dan Instaloader. Untuk Story yang hanya terlihat setelah login, service perlu sesi akun Instagram layanan yang kamu kendalikan. Akun privat dan Close Friends tetap mengikuti izin akun tersebut.'),
   h('ol',{class:'mu',style:'margin:0;padding-left:20px'},h('li',{},'Deploy Blueprint render.yaml dari repository GitHub Roti Manis.'),h('li',{},'Tambahkan INSTAGRAPI_API_URL dan INSTAGRAPI_API_KEY di Environment Variables Netlify.'),h('li',{},'Jika Story masih meminta login, isi IG_USERNAME dan INSTALOADER_SESSION_B64 di Environment Variables service Instagram Render, lalu deploy ulang service.'),h('li',{},'Alternatif tanpa sesi: APIFY_TOKEN di Netlify untuk Story publik; periksa biaya Actor terlebih dahulu.')),h('p',{class:'mu',style:'margin:12px 0 0'},'Jangan masukkan password atau token ke HTML maupun repository GitHub.')))}
 async function go(){
@@ -346,7 +269,6 @@ async function go(){
     }
     else if(S.m==='pantau'){await watchAdd(S.p,q);$('#q').value=''}
     else if(S.m==='profil')showProfile(await profileData(S.p,q));
-    else if(S.m==='live'){await startLiveReader(q)}
     else{
       await warmInstagramService();
       let result=await api({a:'story',p:S.p,q});

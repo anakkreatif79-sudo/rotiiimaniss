@@ -644,7 +644,6 @@ exports.handler = async (event) => {
     if (p.a === "ping") return json(200, {
       ok: true,
       versi: VERSI,
-      live_service_url: process.env.LIVE_SERVICE_URL || "",
       ig_service_url: process.env.INSTAGRAPI_API_URL || "",
       env: {
         YTDLP: ytdlp.hasYtDlp(),
@@ -652,7 +651,6 @@ exports.handler = async (event) => {
         APIFY_TOKEN: !!process.env.APIFY_TOKEN,
         INSTAGRAPI: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY),
         TIKTOK_STORY_FALLBACK: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY),
-        LIVE_SERVICE_URL: !!process.env.LIVE_SERVICE_URL,
         IG_STORY_FALLBACK: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY) || !!process.env.APIFY_TOKEN,
         MEDIA_CDN_ALLOWLIST: MEDIA_HOSTS.length
       }

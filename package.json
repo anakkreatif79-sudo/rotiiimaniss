@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node scripts/install-ytdlp.mjs",
-    "check": "node --check netlify/functions/api.js && node --check netlify/functions/ytdlp.js && node --check live-service/server.mjs && node --check scripts/install-ytdlp.mjs && node --check scripts/test-ytdlp.mjs",
+    "check": "node --check netlify/functions/api.js && node --check netlify/functions/ytdlp.js && node --check scripts/install-ytdlp.mjs && node --check scripts/test-ytdlp.mjs",
     "test": "node scripts/test-ytdlp.mjs"
   }
 }

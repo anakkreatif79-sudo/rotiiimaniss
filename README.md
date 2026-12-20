@@ -1,3 +1,7 @@
+
+
+**Catatan:** Fitur TikTok LIVE telah dihapus sepenuhnya. Roti Manis kini fokus pada downloader, profil, Story, dan Pantau.
+
 # Roti Manis — versi perbaikan deploy dan layanan
 
 Paket ini mempertahankan UI, warna, susunan halaman, tombol, dan alur menu Roti Manis. Perubahan utamanya adalah memasang mesin ekstraksi open-source yt-dlp dari GitHub secara otomatis saat Netlify build, memperbaiki penghubung backend, dan menambahkan mesin yt-dlp, fallback Story Instagram berbasis Instagrapi, dan `render.yaml` untuk membuat service pendukung dari GitHub.
@@ -16,7 +20,6 @@ roti-manis/
 ├── scripts/
 │   ├── install-ytdlp.mjs          # download + verifikasi checksum dari GitHub
 │   └── test-ytdlp.mjs             # tes otomatis adapter dan Netlify Function
-├── live-service/                  # server TikTok LIVE (Node.js terpisah)
 ├── instagrapi-service/            # adapter Instagram + TikTok Story (Docker/Python)
 ├── render.yaml                    # deploy otomatis dua service pendamping
 ├── netlify.toml                   # konfigurasi build Netlify
@@ -59,7 +62,6 @@ Backend yang benar akan mengembalikan JSON dengan versi:
 {
   "ok": true,
   "versi": "2026-12-20k-media-host-allowlist-story-service-health",
-  "live_service_url": "",
   "ig_service_url": "",
   "env": {
     "YTDLP": true,
@@ -67,7 +69,6 @@ Backend yang benar akan mengembalikan JSON dengan versi:
     "APIFY_TOKEN": false,
     "INSTAGRAPI": false,
     "TIKTOK_STORY_FALLBACK": false,
-    "LIVE_SERVICE_URL": false,
     "MEDIA_CDN_ALLOWLIST": 50
   }
 }
@@ -141,12 +142,8 @@ Tab **Lainnya** membutuhkan server Cobalt yang kamu kelola atau layanan yang mem
 
 Jangan asal memakai endpoint API publik yang tidak memberi izin penggunaan. Dokumentasi Cobalt menjelaskan bahwa layanan API yang mereka host dilindungi dan bukan endpoint publik bebas untuk dipakai aplikasi pihak ketiga. Pilihan yang lebih tepat adalah deploy instance sendiri atau gunakan provider yang memberi izin dan kredensial API. Dokumentasi: https://github.com/imputnet/cobalt .
 
-## 8. Aktifkan TikTok LIVE
 
-Netlify Functions biasa tidak menjalankan proses Node.js persisten. Karena itu `live-service/` harus berjalan di host Node.js terpisah. Cara termudah sekarang adalah Render Blueprint melalui `render.yaml` (lihat bagian 8A); alternatifnya VPS/container.
 
-1. Deploy folder `live-service/` ke host Node.js 20+.
-2. Jalankan perintah berikut dari folder `live-service/` jika host memakai build dari repository:
 
    ```bash
    npm install
@@ -154,43 +151,30 @@ Netlify Functions biasa tidak menjalankan proses Node.js persisten. Karena itu `
    ```
 
    Atau gunakan Dockerfile yang tersedia di folder tersebut.
-3. Pada host LIVE, atur environment variable `LIVE_ALLOWED_ORIGINS` menjadi `https://roti-manis.netlify.app` (atau domain situsmu). Jika memakai beberapa domain, pisahkan dengan koma.
-4. Buka `https://URL-LIVE-MU/health`. Respons yang benar berupa JSON dengan `"ok":true`.
-5. Netlify → Environment variables: tambah `LIVE_SERVICE_URL` dengan URL dasar HTTPS server LIVE, tanpa `/health` atau `/events`.
 6. Deploy ulang situs Netlify.
-7. Coba menu TikTok → LIVE dengan username kreator yang benar-benar sedang LIVE.
 
-Variable opsional pada host LIVE:
 
 - `PORT`: port server, default `8787`.
-- `LIVE_ALLOWED_ORIGINS`: origin web yang boleh membuka SSE. Gunakan URL Netlify yang tepat.
 - `MAX_ACTIVE_STREAMS`, `MAX_TOTAL_CLIENTS`, `MAX_CLIENTS_PER_STREAM`: batas kapasitas.
-- `SIGN_API_KEY`: kunci provider signing jika memang diperlukan; simpan hanya di server LIVE, jangan di GitHub atau halaman web.
 
-Pemeriksaan di halaman kini menguji endpoint `/health` terlebih dahulu dan mengulang pemeriksaan saat Render menampilkan halaman bangun/cold-start, bukan langsung menyatakan koneksi gagal. Jika tetap gagal, pesan akan memberi petunjuk apakah URL, HTTPS, CORS, atau server LIVE yang bermasalah. Konektor TikTok LIVE merupakan proyek tidak resmi; protokol TikTok dan provider signing pihak ketiga dapat berubah. Akun harus sedang LIVE dan dapat diakses publik. Komentar sengaja tidak diproses.
 
 Dokumentasi konektor: https://ttlc.docs.isaackogan.com/ .
 
 
-## 8A. Deploy otomatis service LIVE + Instagram dari GitHub (Render Blueprint)
 
 Paket ini sekarang menyertakan `render.yaml`. File tersebut membuat dua service dari repository yang sama:
 
-- `roti-manis-live-service`: Node.js + `tiktok-live-connector` untuk event TikTok LIVE secara real-time.
 - `roti-manis-instagram-service`: Docker + Instagrapi/Instaloader untuk fallback Instagram Profile, Download, dan Story, serta tt-dlp untuk fallback Story TikTok.
 
 Langkah satu kali:
 
-1. Pastikan `render.yaml`, `live-service/`, dan `instagrapi-service/` sudah ada di root GitHub repository.
 2. Buka [Render Blueprints](https://dashboard.render.com/blueprints), pilih **New Blueprint Instance**, lalu hubungkan repository GitHub yang sama.
 3. Render membaca `render.yaml`; periksa dua service yang akan dibuat, lalu pilih **Apply/Deploy**.
 4. Setelah service siap, buka masing-masing service dan salin URL HTTPS-nya.
 5. Pada Netlify → Environment variables, tambahkan:
-   - `LIVE_SERVICE_URL` = URL `roti-manis-live-service` (contoh format: `https://roti-manis-live-service.onrender.com`).
    - `INSTAGRAPI_API_URL` = URL `roti-manis-instagram-service`.
    - `INSTAGRAPI_API_KEY` = nilai `SERVICE_API_KEY` yang dibuat otomatis oleh Render untuk service Instagram.
 6. Trigger deploy Netlify sekali. Sesudah itu, commit GitHub berikutnya akan memperbarui kedua service Render dan website Netlify.
-7. Uji `https://URL-LIVE/health` dan `https://URL-INSTAGRAM/health`; keduanya harus membalas `ok: true`. UI juga mencoba membangunkan service yang tidur sebelum meminta data.
 
 **Instagram tanpa akun:** service mencoba mode publik anonim terlebih dahulu, jadi `IG_USERNAME` dan `IG_PASSWORD` tidak wajib untuk postingan publik. Namun Story Instagram melalui Instaloader memerlukan sesi login. Bila ingin mengaktifkannya, siapkan akun layanan yang kamu kendalikan, masukkan `IG_USERNAME` dan `IG_PASSWORD`, atau `INSTALOADER_SESSION_B64` (Base64 file sesi Instaloader) pada service Render. Akun tersebut hanya boleh mengakses konten yang memang dapat dilihat akun itu. Jangan gunakan password akun utama; pahami risiko verifikasi dan pembatasan Instagram.
 
@@ -202,7 +186,6 @@ Untuk membuat file cookie Base64, jangan menaruh file asli di GitHub. Encode fil
 
 ### Batas paket gratis Render
 
-Free Web Services dapat tidur setelah 15 menit tanpa trafik masuk; permintaan pertama berikutnya dapat membutuhkan sekitar satu menit untuk bangun. Render memberikan total 750 jam Free per workspace per bulan yang dipakai bersama seluruh service gratis, bukan 750 jam untuk setiap service. Karena Blueprint membuat dua service, pemakaian tinggi/aktif terus-menerus dapat melampaui kuota. Filesystem juga sementara. Jadi LIVE dan Instagram service bisa mengalami cold start atau restart; jangan menjanjikan uptime 24/7. Situs sekarang mengulang tes health untuk menunggu cold-start, tetapi service gratis tetap tidak cocok untuk layanan 24/7. Lihat [batas resmi Render Free](https://render.com/docs/free).
 
 
 ## 9. Adapter Instagrapi / Instaloader / tt-dlp
@@ -229,9 +212,6 @@ Setelah itu deploy ulang. Instagram tetap dapat meminta verifikasi atau membloki
 | Tidak ada Story Instagram | Story sering memerlukan login/sesi yang dapat melihat akun target | Atur `IG_USERNAME` dan `IG_PASSWORD` atau `INSTALOADER_SESSION_B64`, atau pasang `APIFY_TOKEN` untuk Actor Story publik |
 | Tidak ada Story TikTok | Endpoint TikWM/tt-dlp tidak memperoleh daftar Story aktif atau tt-dlp belum terpasang | Cek `features.tiktok_story_downloader` di `/health`; pastikan akun sedang punya Story aktif; pasang `TIKTOK_COOKIES_B64` dari sesi yang sah; link Story langsung juga bisa ditempel |
 | Link YouTube/Facebook belum didukung | `COBALT_API_URL` belum dipasang | Deploy/ gunakan instance Cobalt yang mengizinkan API access |
-| TikTok LIVE menyebut service belum dipasang | `LIVE_SERVICE_URL` kosong atau proses Node.js tidak berjalan | Deploy `live-service`, cek `/health`, set URL HTTPS di Netlify |
-| LIVE gagal karena CORS | `LIVE_ALLOWED_ORIGINS` tidak cocok | Isi tepat `https://roti-manis.netlify.app` pada host LIVE dan restart service |
-| TikTok LIVE tidak tersambung | Akun tidak LIVE, konektor/provider signing berubah, atau service menolak koneksi | Periksa log host LIVE dan status siaran; kode tidak bisa memaksa akun offline menjadi LIVE |
 
 ## 11. Catatan keamanan dan lisensi
 
