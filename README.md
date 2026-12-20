@@ -1,103 +1,171 @@
-# Roti Manis
+# Roti Manis — versi perbaikan deploy dan layanan
 
-## Deploy (PENTING)
-Backend ada di `netlify/functions/api.js`. Drag & drop biasa hanya memasang file statis, jadi backend tidak ikut dan muncul error `Unexpected token '<'`.
-Cara yang benar, pilih salah satu:
-1. **GitHub**: upload isi zip ini ke repo (index.html, netlify.toml, folder netlify di root repo). Di Netlify: Add new site, Import from Git, pilih repo. Kosongkan build command.
-2. **Netlify CLI**: di folder ini jalankan `npx netlify-cli deploy --prod`.
+Paket ini mempertahankan UI, warna, susunan halaman, tombol, dan alur menu Roti Manis. Perubahan utamanya ada di konfigurasi deploy, penghubung backend, cadangan Instagram, serta pemeriksaan kesehatan layanan LIVE.
 
-Tes backend: buka `https://NAMASITEMU.netlify.app/.netlify/functions/api?a=video&q=x`. Kalau muncul teks JSON (`{"error":...}`) backend sudah hidup. Kalau muncul halaman HTML, backend belum terpasang.
+## 1. Struktur proyek
 
-## Bawaan (tanpa setting)
-- TikTok: video tanpa/dengan watermark, HD, foto slideshow, MP3, profil + postingan.
-- Story TikTok: endpoint publik, dengan tombol eksternal bila sumber tidak tersedia.
-- TikTok LIVE publik: pemantau aktivitas gift, like, follow, share, anggota bergabung, dan penonton melalui layanan Node.js terpisah (folder `live-service/`).
-- Profil Instagram (best effort; IG kadang memblokir IP server).
+```text
+roti-manis/
+├── public/
+│   └── index.html                 # halaman web
+├── netlify/
+│   └── functions/
+│       └── api.js                 # backend API
+├── live-service/                  # server TikTok LIVE (Node.js)
+├── instagrapi-service/            # adapter Instagram opsional (Python)
+├── netlify.toml                   # konfigurasi build Netlify
+├── package.json
+└── README.md
+```
 
-## Opsional (Site settings → Environment variables)
-- `COBALT_API_URL` (+ `COBALT_API_KEY` bila perlu): aktifkan download Instagram, YouTube, X, Facebook, Pinterest, dll. Pakai instance Cobalt milikmu sendiri.
-- `APIFY_TOKEN`: aktifkan story Instagram anonim (memakai actor instagram-stories-highlights-scraper, berbayar per pemakaian).
+**Penting:** Netlify harus menerima seluruh isi proyek di atas. Jangan hanya mengunggah `public/` atau `index.html`, karena fungsi server berada di `netlify/functions/api.js`.
 
-Edit teks developer di `index.html` bagian "Dari developer".
+## 2. Deploy dari GitHub ke Netlify
 
-## Instagram tanpa setting
-Download postingan, Reel, dan carousel Instagram sekarang jalan langsung (logika diport dari OmniGet: API mobile lalu halaman embed). Hanya untuk akun publik. Kalau IG memblokir server Netlify, muncul pesan jelas dan bisa dicoba lagi.
+1. Ekstrak ZIP ini di komputer.
+2. Buka repository GitHub yang terhubung ke situs Netlify.
+3. Unggah/ganti file dan folder proyek ke **root repository**. Pastikan `netlify.toml`, `package.json`, `public/`, dan `netlify/` berada langsung di root, bukan tersarang di folder `Roti_Manis.../`.
+4. Commit dan push perubahan ke branch yang dipakai Netlify.
+5. Di Netlify → **Site configuration → Build & deploy → Build settings**, pastikan Base directory kosong (root repository). Biarkan konfigurasi dari `netlify.toml`: Publish directory `public`, Functions directory `netlify/functions`, Node.js 20.
+6. Jalankan deploy baru.
 
-## Pantau akun (terinspirasi instagram_monitor)
-Tab **Pantau** menyimpan daftar akun TikTok/IG di browser pengguna (localStorage) dan menunjukkan perubahan pengikut, mengikuti, jumlah postingan, bio, nama, dan status privat saat tombol "Cek" ditekan. Hanya data publik, tanpa login, tanpa server pemantau 24 jam.
+Alternatif dari komputer yang sudah memasang Node.js 20 atau lebih baru:
 
-## Platform yang jalan tanpa setting tambahan
-TikTok, Instagram (post/Reel/carousel), X/Twitter, Pinterest. Link platform lain butuh `COBALT_API_URL` (opsional).
+```bash
+npx netlify-cli login
+npx netlify-cli link
+npx netlify-cli deploy --prod
+```
 
-## Story Instagram anonim (satu kali setup)
-1. Daftar di apify.com, ambil Personal API token (Settings → API & Integrations).
-2. Netlify → Site configuration → Environment variables → tambah `APIFY_TOKEN`.
-3. Deploys → Trigger deploy → Deploy site.
-Pengambilan story memakai polling (15–40 detik), jadi aman dari batas waktu fungsi Netlify.
+Jalankan perintah dari root folder proyek ini. Deploy drag-and-drop biasa tidak menjalankan Netlify Functions, sehingga tidak cukup untuk website ini.
 
-## Story Instagram gratis (tanpa Apify)
-Buka `index.html`, cari baris `const IG_VIEWER='';` lalu isi dengan alamat web viewer story anonim yang kamu percaya. Cara: buka viewer itu, cari satu username, lihat alamat di browser, ganti username-nya dengan `{user}`. Contoh: `const IG_VIEWER='https://situs-viewer.com/stories/{user}';`
-Tab Story Instagram lalu membuka viewer itu di tab baru (web pihak ketiga, bisa ada iklan). Kalau `APIFY_TOKEN` terpasang, tab Story tetap memakai Apify di dalam webmu.
+## 3. Tes apakah backend sudah terpasang
 
-## Tambahan opsional: Instagrapi untuk Instagram
+Setelah deploy, buka:
 
-Paket ini sekarang juga menyertakan `instagrapi-service/` sebagai layanan Python opsional. UI `index.html` tidak diubah. Jika layanan tersebut dihubungkan, backend akan mencoba Instagrapi sebagai cadangan untuk:
-- Download Instagram post, Reel, dan carousel saat jalur bawaan gagal.
-- Data Profil Instagram dan daftar postingan, termasuk sebagai cadangan untuk menu Pantau.
+```text
+https://roti-manis.netlify.app/.netlify/functions/api?a=ping
+```
 
-**Penting:** Netlify Functions di proyek ini tetap berjalan dengan JavaScript. Instagrapi yang kamu kirim adalah library Python, jadi ia tidak bisa langsung dijalankan hanya dengan menaruh ZIP-nya ke folder Netlify. Jalankan `instagrapi-service/` sebagai layanan Python terpisah, lalu isi `INSTAGRAPI_API_URL` dan `INSTAGRAPI_API_KEY` di Environment variables Netlify. Petunjuk langkah demi langkah ada di `instagrapi-service/README.md`.
+Backend yang benar akan mengembalikan JSON dengan versi:
 
-Layanan ini memerlukan akun Instagram yang kamu kendalikan dan dapat terkena verifikasi, batas permintaan, atau perubahan API Instagram. Akses ke akun privat tetap mengikuti izin akun layanan; ia tidak membobol akun privat. Menu Story tetap menggunakan mekanisme Story lama, tidak dialihkan diam-diam ke sesi login Instagrapi.
+```json
+{
+  "ok": true,
+  "versi": "2026-12-20f-apify-fallback-health",
+  "live_service_url": "",
+  "env": {
+    "COBALT_API_URL": false,
+    "APIFY_TOKEN": false,
+    "INSTAGRAPI": false,
+    "LIVE_SERVICE_URL": false
+  }
+}
+```
 
-## Tambahan opsional: Bibliogram untuk Instagram
+Nilai `true/false` hanya menunjukkan apakah variabel sudah dipasang; nilainya tidak pernah dikirim ke browser. Jika yang tampil HTML Netlify/404, fungsi belum ikut ter-deploy atau Base directory/struktur repository salah.
 
-Logika scraping dari [Bibliogram](https://github.com/cloudrac3r/bibliogram) sekarang ikut terpasang di `netlify/functions/api.js` sebagai **cadangan tanpa setting** (tanpa env baru, tanpa login). `index.html`, `netlify.toml`, tampilan, tombol, dan label tidak diubah sama sekali.
+## 4. Fitur yang berjalan tanpa pengaturan layanan tambahan
 
-Yang ditambahkan:
-- **Download post/Reel/carousel**: urutannya sekarang API mobile → halaman embed → Instagrapi (kalau dipasang) → Bibliogram (GraphQL `shortcode_media`).
-- **Profil (dan Pantau)**: kalau jalur bawaan gagal total, dicoba lewat halaman profil (`_sharedData`). Kalau profil terbaca tapi daftar postingannya kosong, daftar itu diisi dari Bibliogram. Jalur Bibliogram juga mengambil halaman ke-2, jadi bisa sampai 24 postingan.
-- **RSS profil** (fitur asli Bibliogram, 12 postingan terbaru): buka `https://NAMASITEMU.netlify.app/.netlify/functions/api?a=rss&q=USERNAME` di pembaca RSS. Tidak ada tombolnya di UI.
+- **TikTok Download:** video, slideshow/foto, pilihan watermark, HD, dan MP3 sesuai data yang dikembalikan sumber.
+- **TikTok Profil:** informasi profil dan daftar video publik.
+- **Story TikTok:** mencoba endpoint publik; jika format story tidak tersedia, web dapat membuka viewer eksternal.
+- **X/Twitter dan Pinterest:** pengambilan media publik sesuai ketersediaan endpoint platform.
+- **Pantau:** menyimpan daftar akun di browser pengguna (`localStorage`) dan membandingkan data publik ketika tombol Cek digunakan.
 
-Batasan yang perlu diketahui:
-- Kode Bibliogram yang dipakai adalah snapshot Januari 2020 dan proyeknya sudah dihentikan sejak September 2022 karena Instagram terus memblokirnya. Jalur ini hanya dipakai paling akhir, jadi kalau gagal hasilnya sama persis dengan sebelumnya (pesan error lama tidak berubah). Jangan berharap ia berhasil di semua kondisi.
-- Bibliogram tidak mendukung Story dan tidak bisa membuka akun privat. Story Instagram tetap lewat Apify atau `IG_VIEWER` seperti biasa.
-- Server Bibliogram aslinya (Pinski, pug, GraphicsMagick) tidak disertakan karena tidak bisa berjalan di Netlify Functions; hanya logika pengambilan datanya yang diport.
-- Lisensi Bibliogram adalah AGPL-3.0. Lihat `BIBLIOGRAM-NOTICE.md`.
+Sumber tidak resmi dapat berubah, membatasi IP, atau memutus endpoint tanpa pemberitahuan. Karena itu tidak ada implementasi downloader publik yang dapat menjamin setiap tautan selalu tersedia.
 
+## 5. Aktifkan cadangan Instagram (disarankan untuk error 429)
 
-## Pemantau aktivitas TikTok LIVE tanpa login
+Instagram sering membatasi permintaan yang berasal dari server Netlify. Paket ini menambahkan cadangan menggunakan dua Actor Apify, dengan token hanya berada di backend:
 
-Tab **TikTok → LIVE** memantau aktivitas gift, like, follow, share, anggota yang bergabung, dan jumlah penonton dari siaran publik berdasarkan `@username`. Komentar LIVE sengaja tidak diproses atau ditampilkan. Situs tidak mengirim gift, follow, atau tindakan ke akun TikTok.
+- **Profil Instagram:** mengambil informasi profil publik dan posting terbaru.
+- **Download post/Reel/carousel:** mencoba cadangan ketika jalur Instagram bawaan gagal.
+- **Story Instagram:** mengambil Story aktif akun publik tanpa login ke akun Instagram.
 
-Layanan pemantau LIVE berjalan sebagai layanan Node.js terpisah karena koneksi TikTok harus tetap hidup dan Netlify Functions bukan tempat untuk menyimpan koneksi LIVE berjam-jam.
+Langkah pemasangan:
 
-1. Deploy folder `live-service/` ke host yang menjalankan Node.js 20 atau lebih baru. Bisa memakai Dockerfile: `docker build -t roti-manis-live ./live-service` lalu `docker run -p 8787:8787 -e LIVE_ALLOWED_ORIGINS='https://nama-situs.netlify.app' roti-manis-live`. Perintah lokal: `cd live-service`, `npm install`, lalu `npm start`.
-2. Pastikan endpoint `https://URL-LAYANAN/health` membalas JSON dengan `"ok":true`.
-3. Di Netlify → Site configuration → Environment variables, tambahkan `LIVE_SERVICE_URL` dengan URL dasar layanan LIVE (tanpa `/events` atau `/health`).
-4. Deploy ulang situs Netlify. Buka **TikTok → LIVE**, masukkan akun yang sedang siaran, lalu tekan **Sambungkan LIVE**.
+1. Buat akun di [Apify](https://apify.com/) dan ambil Personal API token dari Settings → API & Integrations.
+2. Netlify → Site configuration → Environment variables → Add a variable.
+3. Tambahkan key `APIFY_TOKEN` dan masukkan token sebagai value. Pastikan variable tersedia untuk Functions/runtime.
+4. Trigger deploy ulang.
+5. Buka endpoint `?a=ping` dan periksa `env.APIFY_TOKEN` menjadi `true`.
 
-Variabel layanan LIVE opsional:
-- `PORT`: port server (default `8787`).
-- `LIVE_ALLOWED_ORIGINS`: daftar origin situs yang diizinkan, pisahkan dengan koma. Atur ke URL situs Netlify-mu agar tidak terbuka untuk origin lain; default `*` memudahkan uji coba.
-- `MAX_ACTIVE_STREAMS`, `MAX_TOTAL_CLIENTS`, `MAX_CLIENTS_PER_STREAM`: pembatas kapasitas proses.
-- `SIGN_API_KEY`: API key signing opsional jika provider penandatangan meminta key atau batas gratisnya tercapai. Jangan pernah menaruh key ini di `index.html` atau Environment Variables publik.
+Actor yang dipakai:
+- Story: `coregent/instagram-stories-highlights-scraper`.
+- Profil dan post/Reel: `apify/instagram-scraper`.
 
-Koneksi ini memakai `tiktok-live-connector`, proyek tidak resmi yang membaca Webcast LIVE publik melalui provider signing pihak ketiga. Tidak perlu login TikTok, tetapi protokol TikTok dapat berubah dan provider signing memiliki batas pemakaian. LIVE yang tidak sedang aktif, privat, dibatasi wilayah, atau ditolak provider tidak dapat dibaca. Lihat dokumentasi konektor: https://ttlc.docs.isaackogan.com/ .
+**Biaya dan batas:** Actor Story mengenakan biaya berdasarkan akun dan Story yang berhasil dikumpulkan; periksa harga serta kuota terbaru pada halaman Actor sebelum digunakan. Konten privat, Close Friends, dan Story akun yang tidak dapat diakses tidak akan terbuka. Story aktif umumnya hanya tersedia selama 24 jam. URL file yang diberikan Instagram dapat kedaluwarsa, jadi unduh segera. Actor Story: https://apify.com/coregent/instagram-stories-highlights-scraper . Actor profil/media: https://apify.com/apify/instagram-scraper .
 
-## Catatan untuk ZIP referensi tambahan
+Untuk penggunaan gratis tanpa Apify, `IG_VIEWER` di `public/index.html` dapat diisi URL viewer eksternal dengan placeholder `{user}`. Ini hanya membuka situs pihak ketiga; tidak menjamin viewer itu masih berfungsi atau aman.
 
-- `offtiktok-main` menyatakan proyeknya sudah dihentikan dan situsnya offline, jadi tidak dipakai sebagai mesin utama. Downloader TikTok yang sudah ada di Roti Manis tetap digunakan.
-- `instagram-private-api-main` adalah API mobile tidak resmi yang membutuhkan sesi akun yang sah; bukan cara untuk membaca data akun privat tanpa izin.
-- `aiograpi-main` memiliki jalur profil web publik, tetapi dokumentasinya menyatakan beberapa query tetap bisa membutuhkan cookie sesi dan akses anonim tidak dijamin. Karena permintaan ini mengutamakan akses tanpa login, jalur profil Instagram publik yang ada tetap dipertahankan; akun privat dan Story Instagram tidak dijanjikan dapat dibuka tanpa izin/login.
+## 6. Aktifkan link platform lain (YouTube/Facebook/dll.)
 
-## Cek versi yang terpasang dan status setup
+Tab **Lainnya** membutuhkan server Cobalt yang kamu kelola atau layanan yang memang memberi izin penggunaan API. Tambahkan di Netlify:
 
-Buka `https://NAMASITEMU.netlify.app/.netlify/functions/api?a=ping`. Harus muncul `"versi":"2026-12-20e-live-activity-only"`. Kalau yang muncul `{"error":"Aksi tidak dikenal"}`, yang terpasang di Netlify masih kode lama: upload isi zip ini ke repo GitHub lalu deploy ulang. Bagian `env` menunjukkan mana yang sudah terpasang (`true`/`false`) tanpa menampilkan isinya.
+- `COBALT_API_URL` = URL endpoint instance Cobalt milikmu/yang mengizinkan penggunaan.
+- `COBALT_API_KEY` = opsional, jika instance tersebut meminta API key.
 
-## Kalau ada yang gagal: penyebab dan jalan keluarnya
+Jangan asal memakai endpoint API publik yang tidak memberi izin penggunaan. Dokumentasi Cobalt menjelaskan bahwa layanan API yang mereka host dilindungi dan bukan endpoint publik bebas untuk dipakai aplikasi pihak ketiga. Pilihan yang lebih tepat adalah deploy instance sendiri atau gunakan provider yang memberi izin dan kredensial API. Dokumentasi: https://github.com/imputnet/cobalt .
 
-- **TikTok membalas HTML / `Unexpected token '<'`**: tikwm kadang memblokir server Netlify. Pesannya sekarang jelas, dan untuk Download serta Profil TikTok, backend otomatis menyerahkan ke jalur langsung dari browser pengunjung yang sudah ada di `index.html`. tikwm juga dibatasi sekitar 1 permintaan per detik, jadi backend menunggu lalu mencoba sekali lagi.
-- **Story TikTok**: sekarang dicoba di dalam web lewat endpoint publik tikwm. Kalau endpoint itu gagal atau bentuk datanya tidak dikenal, barulah kembali ke tombol TikViewer seperti dulu.
-- **Instagram `429`**: Instagram memblokir alamat IP server Netlify. Tidak ada perubahan kode (termasuk Bibliogram) yang bisa menembusnya tanpa akun login atau proxy. Pilihannya: jalankan `instagrapi-service/` (profil dan download) atau pasang `APIFY_TOKEN` (Story Instagram).
-- **Story Instagram**: Instagram mewajibkan login, jadi tanpa `APIFY_TOKEN` yang tampil adalah kartu setup.
-- **Link di tab Lainnya selain X dan Pinterest** (misalnya YouTube atau Facebook): butuh `COBALT_API_URL` milikmu sendiri.
+## 7. Aktifkan TikTok LIVE
+
+Netlify Functions tidak dirancang untuk menjaga koneksi LIVE yang berlangsung terus-menerus. Karena itu `live-service/` harus berjalan pada host Node.js terpisah yang mendukung proses server persisten, misalnya VPS/container atau penyedia Node.js yang sesuai.
+
+1. Deploy folder `live-service/` ke host Node.js 20+.
+2. Jalankan perintah berikut dari folder `live-service/` jika host memakai build dari repository:
+
+   ```bash
+   npm install
+   npm start
+   ```
+
+   Atau gunakan Dockerfile yang tersedia di folder tersebut.
+3. Pada host LIVE, atur environment variable `LIVE_ALLOWED_ORIGINS` menjadi `https://roti-manis.netlify.app` (atau domain situsmu). Jika memakai beberapa domain, pisahkan dengan koma.
+4. Buka `https://URL-LIVE-MU/health`. Respons yang benar berupa JSON dengan `"ok":true`.
+5. Netlify → Environment variables: tambah `LIVE_SERVICE_URL` dengan URL dasar HTTPS server LIVE, tanpa `/health` atau `/events`.
+6. Deploy ulang situs Netlify.
+7. Coba menu TikTok → LIVE dengan username kreator yang benar-benar sedang LIVE.
+
+Variable opsional pada host LIVE:
+
+- `PORT`: port server, default `8787`.
+- `LIVE_ALLOWED_ORIGINS`: origin web yang boleh membuka SSE. Gunakan URL Netlify yang tepat.
+- `MAX_ACTIVE_STREAMS`, `MAX_TOTAL_CLIENTS`, `MAX_CLIENTS_PER_STREAM`: batas kapasitas.
+- `SIGN_API_KEY`: kunci provider signing jika memang diperlukan; simpan hanya di server LIVE, jangan di GitHub atau halaman web.
+
+Pemeriksaan di halaman kini menguji endpoint `/health` terlebih dahulu. Jika gagal, pesan akan memberi petunjuk apakah URL, HTTPS, CORS, atau server LIVE yang bermasalah. Konektor TikTok LIVE merupakan proyek tidak resmi; protokol TikTok dan provider signing pihak ketiga dapat berubah. Akun harus sedang LIVE dan dapat diakses publik. Komentar sengaja tidak diproses.
+
+Dokumentasi konektor: https://ttlc.docs.isaackogan.com/ .
+
+## 8. Adapter Instagrapi (opsional)
+
+Folder `instagrapi-service/` adalah service Python terpisah, bukan Netlify Function. Ini dapat menjadi fallback tambahan untuk profil dan download Instagram, tetapi memerlukan akun/session Instagram yang sah milik pengelola. Jangan gunakan kredensial akun pribadi utama jika tidak memahami risikonya.
+
+Ikuti `instagrapi-service/README.md`, deploy sebagai service Python, lalu tambahkan di Netlify:
+
+- `INSTAGRAPI_API_URL` = URL dasar service Python.
+- `INSTAGRAPI_API_KEY` = key yang sama dengan `SERVICE_API_KEY` pada service Python.
+
+Setelah itu deploy ulang. Instagram tetap dapat meminta verifikasi atau memblokir sesi; fitur ini tidak membuka akun privat yang tidak memiliki izin.
+
+## 9. Pemecahan masalah
+
+| Gejala | Penyebab paling mungkin | Tindakan |
+|---|---|---|
+| Semua tombol mengatakan backend belum aktif | Deploy statis saja, file `netlify/` tidak ada di root, atau fungsi belum ikut deploy | Periksa endpoint `?a=ping`, Base directory root, dan GitHub deploy |
+| `/.netlify/functions/api?a=ping` mengembalikan 404/HTML | Konfigurasi Netlify belum membaca `netlify.toml` atau directory project salah | Pastikan `netlify.toml` berada di root repo dan Functions directory `netlify/functions` |
+| Instagram 429 | Instagram membatasi IP Netlify | Pasang `APIFY_TOKEN`; bisa juga gunakan Instagrapi service sebagai fallback tambahan |
+| Tidak ada Story Instagram | Akun tidak punya Story aktif, privat, atau Actor tidak dapat mengaksesnya | Cek username publik dan token Apify; Story aktif bukan Highlight lama |
+| Link YouTube/Facebook belum didukung | `COBALT_API_URL` belum dipasang | Deploy/ gunakan instance Cobalt yang mengizinkan API access |
+| TikTok LIVE menyebut service belum dipasang | `LIVE_SERVICE_URL` kosong atau proses Node.js tidak berjalan | Deploy `live-service`, cek `/health`, set URL HTTPS di Netlify |
+| LIVE gagal karena CORS | `LIVE_ALLOWED_ORIGINS` tidak cocok | Isi tepat `https://roti-manis.netlify.app` pada host LIVE dan restart service |
+| TikTok LIVE tidak tersambung | Akun tidak LIVE, konektor/provider signing berubah, atau service menolak koneksi | Periksa log host LIVE dan status siaran; kode tidak bisa memaksa akun offline menjadi LIVE |
+
+## 10. Catatan keamanan dan lisensi
+
+- Jangan pernah memasukkan `APIFY_TOKEN`, `COBALT_API_KEY`, `INSTAGRAPI_API_KEY`, password Instagram, atau `SIGN_API_KEY` ke `public/index.html`.
+- Jangan commit file `.env`, file session, token, atau password ke GitHub. Gunakan Environment Variables pada host masing-masing.
+- Backend download hanya mengizinkan domain media yang dikenali/diizinkan; jangan menghapus validasi domain tersebut karena berisiko membuka SSRF.
+- Sebagian logika Bibliogram yang sudah ada merupakan snapshot proyek lama dan hanya fallback best-effort. Lisensi serta pemberitahuan ada di `BIBLIOGRAM-NOTICE.md`.
+- UI dipertahankan. File halaman sekarang berada di `public/index.html`; ubah konten developer di file itu bila memang diperlukan.
