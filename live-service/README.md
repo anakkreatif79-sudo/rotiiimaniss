@@ -4,7 +4,7 @@ Layanan Node.js ini menyambungkan situs Roti Manis ke aktivitas LIVE publik TikT
 
 ## Jalankan
 
-Persyaratan: Node.js 20 atau lebih baru.
+Persyaratan: Node.js 22 atau lebih baru.
 
 ```bash
 npm install

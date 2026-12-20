@@ -1,0 +1,36 @@
+# Roti Manis companion services. Deploy this Blueprint once from the same GitHub repo.
+# Both services are Free hobby instances; see README for cold-start/usage limits.
+services:
+  - type: web
+    name: roti-manis-live-service
+    runtime: node
+    plan: free
+    rootDir: live-service
+    buildCommand: npm install --omit=dev --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: LIVE_ALLOWED_ORIGINS
+        value: https://roti-manis.netlify.app
+      - key: MAX_ACTIVE_STREAMS
+        value: "4"
+      - key: MAX_TOTAL_CLIENTS
+        value: "80"
+
+  - type: web
+    name: roti-manis-instagram-service
+    runtime: docker
+    plan: free
+    rootDir: instagrapi-service
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: SERVICE_API_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://roti-manis.netlify.app

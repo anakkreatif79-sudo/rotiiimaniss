@@ -1,13 +1,57 @@
 // Roti Manis — backend (Netlify Function). TikTok bawaan (tikwm), platform lain lewat Cobalt (opsional).
 // Env opsional: COBALT_API_URL, COBALT_API_KEY, APIFY_TOKEN, INSTAGRAPI_API_URL, INSTAGRAPI_API_KEY
-// Cadangan Instagram tanpa setting: logika Bibliogram (lihat BIBLIOGRAM-NOTICE.md).
+// Cadangan Instagram: yt-dlp open-source (build GitHub otomatis), Instagrapi/Apify opsional, dan Bibliogram best-effort.
+const ytdlp = require("./ytdlp");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const json = (code, obj) => ({ statusCode: code, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(obj) });
 const fail = (msg, code = 400) => json(code, { error: msg });
-const VERSI = "2026-12-20f-apify-fallback-health";
-const isTT = (u) => /tiktok\.com/i.test(u);
+const VERSI = "2026-12-20k-media-host-allowlist-story-service-health";
+function isHostOrSubdomain(host, roots) {
+  const value = String(host || '').toLowerCase().replace(/\.$/, '');
+  return roots.some((root) => value === root || value.endsWith('.' + root));
+}
+function parsedPlatformUrl(value, roots) {
+  try {
+    const u = new URL(String(value || '').trim());
+    return (u.protocol === 'https:' || u.protocol === 'http:') && isHostOrSubdomain(u.hostname, roots);
+  } catch (_) { return false; }
+}
+const isTT = (u) => parsedPlatformUrl(u, ['tiktok.com']);
+const isIG = (u) => parsedPlatformUrl(u, ['instagram.com', 'instagr.am']);
 const handleOf = (s) => String(s || "").trim().replace(/^.*(tiktok|instagram)\.com\/(stories\/)?/i, "").replace(/[?#/].*$/, "").replace(/^@/, "");
-const ALLOW = /(^|\.)(tikwm\.com|tiktokcdn[\w-]*\.com|twimg\.com|pinimg\.com|tiktokv\.com|byteoversea\.com|cdninstagram\.com|fbcdn\.net|apifyusercontent\.com)$/i;
+const MEDIA_HOSTS = [
+  // TikTok / Instagram / X / Pinterest
+  "tikwm.com", "tiktok.com", "tiktokcdn.com", "tiktokv.com", "byteoversea.com",
+  "ibytedtos.com", "muscdn.com", "cdninstagram.com", "fbcdn.net", "apifyusercontent.com",
+  "twimg.com", "pinimg.com",
+  // Common yt-dlp media CDNs. Kept explicit to avoid accepting arbitrary URLs.
+  "googlevideo.com", "ytimg.com", "vimeocdn.com", "akamaized.net", "dmcdn.net",
+  "dailymotion.com", "redditmedia.com", "redd.it", "reddit.com", "sndcdn.com",
+  "soundcloud.com", "bandcamp.com", "ttvnw.net", "jtvnw.net", "twitchcdn.net",
+  "twitch.tv", "bilivideo.com", "hdslb.com", "bilibili.com", "rumble.com",
+  "rumble.cloud", "archive.org", "streamable.com", "streamableusercontent.com",
+  "tumblr.com", "tumblr.co", "flickr.com", "staticflickr.com", "imgur.com",
+  "imgur.io", "giphy.com", "giphyusercontent.com", "kick.com", "likee.video",
+  "kwai.com", "kuaishou.com", "weibo.com", "mediafire.com"
+];
+const isAllowedMediaHost = (host) => isHostOrSubdomain(host, MEDIA_HOSTS);
+// Domains with first-party yt-dlp extractors. This broadens the "Lainnya"
+// tab without accepting arbitrary URLs (which could expose internal services).
+const YTDLP_HOSTS = [
+  "youtube.com", "youtu.be", "youtube-nocookie.com", "vimeo.com",
+  "dailymotion.com", "facebook.com", "fb.watch", "reddit.com", "v.redd.it",
+  "streamable.com", "streamableusercontent.com", "twitch.tv", "soundcloud.com", "mixcloud.com",
+  "bandcamp.com", "bilibili.com", "rumble.com", "odysee.com", "archive.org",
+  "tumblr.com", "flickr.com", "imgur.com", "giphy.com", "kick.com", "likee.video",
+  "kwai.com", "kuaishou.com", "weibo.com", "mediafire.com", "ted.com", "loom.com"
+];
+const isYtDlpUrl = (value) => {
+  try {
+    const u = new URL(String(value || "").trim());
+    return (u.protocol === "https:" || u.protocol === "http:") && isHostOrSubdomain(u.hostname, YTDLP_HOSTS);
+  } catch (_) { return false; }
+};
+
 
 // Baca JSON dengan aman. Kalau yang datang halaman HTML (biasanya karena server Netlify diblokir), beri pesan jelas.
 async function readJson(r, label) {
@@ -333,7 +377,13 @@ async function rss(q, host) {
 }
 
 async function video(q, mp3) {
-  if (/instagram\.com/i.test(q)) {
+  if (isIG(q)) {
+    // First use the bundled open-source engine. If Instagram blocks the request,
+    // continue through the existing mobile/embed/API fallbacks below.
+    if (ytdlp.hasYtDlp()) {
+      try { return await ytdlp.extractMedia(q, "instagram", mp3); }
+      catch (e) { console.warn("yt-dlp Instagram:", e.message); }
+    }
     try { const r = await igMedia(q); r.platform = "instagram"; return r; }
     catch (primaryError) {
       const extra = [];
@@ -361,6 +411,11 @@ async function video(q, mp3) {
     }
   }
   if (isTT(q)) {
+    // yt-dlp is the primary self-hosted extractor; TikWM remains a fallback.
+    if (ytdlp.hasYtDlp()) {
+      try { return await ytdlp.extractMedia(q, "tiktok", false); }
+      catch (e) { console.warn("yt-dlp TikTok:", e.message); }
+    }
     const d = await tikwm("/?hd=1&url=" + encodeURIComponent(q));
     return {
       platform: "tiktok", title: d.title || "", cover: abs(d.cover),
@@ -371,8 +426,15 @@ async function video(q, mp3) {
   }
   if (/(^|\/\/|\.)(x|twitter)\.com\//i.test(q)) return twMedia(q);
   if (/pinterest\.|pin\.it\//i.test(q)) return pinMedia(q);
+  if (isYtDlpUrl(q) && ytdlp.hasYtDlp()) {
+    try { return await ytdlp.extractMedia(q, "lain", mp3); }
+    catch (e) {
+      console.warn("yt-dlp platform lain:", e.message);
+      if (!process.env.COBALT_API_URL) throw new Error("Mesin open-source belum bisa membaca tautan ini. Detail: " + e.message);
+    }
+  }
   const base = process.env.COBALT_API_URL;
-  if (!base) throw new Error("Link ini belum didukung. Yang sudah jalan: TikTok, Instagram, X (Twitter), dan Pinterest.");
+  if (!base) throw new Error("Link ini belum didukung untuk domain tersebut oleh extractor Roti Manis. Coba TikTok, Instagram, X, Pinterest, YouTube, Facebook, Vimeo, Dailymotion, Reddit, Twitch, SoundCloud, Bilibili, Rumble, Tumblr, Flickr, Imgur, Giphy, Kick, Likee, Kwai, Weibo, atau Archive.org. Konten privat/login-only tetap memerlukan akses yang sah.");
   const headers = { accept: "application/json", "content-type": "application/json" };
   if (process.env.COBALT_API_KEY) headers.authorization = "Api-Key " + process.env.COBALT_API_KEY;
   const r = await fetch(base, { method: "POST", headers, body: JSON.stringify({ url: q, downloadMode: mp3 ? "audio" : "auto", videoQuality: "1080" }) });
@@ -391,12 +453,21 @@ async function profile(platform, u) {
   u = handleOf(u);
   if (!u) throw new Error("Isi username dulu");
   if (platform === "tiktok") {
-    const [i, p] = await Promise.all([tikwm("/user/info?unique_id=" + encodeURIComponent(u)), tikwm("/user/posts?count=18&cursor=0&unique_id=" + encodeURIComponent(u)).catch(() => ({}))]);
-    return {
-      user: { handle: i.user.uniqueId, name: i.user.nickname, avatar: i.user.avatarLarger, bio: i.user.signature, verified: i.user.verified, priv: i.user.privateAccount,
-        stats: { Pengikut: i.stats.followerCount, Mengikuti: i.stats.followingCount, Suka: i.stats.heartCount, Video: i.stats.videoCount } },
-      posts: (p.videos || []).map((v) => ({ cover: abs(v.cover), title: v.title, url: `https://www.tiktok.com/@${i.user.uniqueId}/video/${v.video_id}` })),
-    };
+    try {
+      const [i, p] = await Promise.all([tikwm("/user/info?unique_id=" + encodeURIComponent(u)), tikwm("/user/posts?count=18&cursor=0&unique_id=" + encodeURIComponent(u)).catch(() => ({}))]);
+      if (!i || !i.user) throw new Error("TikWM tidak mengembalikan profil");
+      return {
+        user: { handle: i.user.uniqueId, name: i.user.nickname, avatar: i.user.avatarLarger, bio: i.user.signature, verified: i.user.verified, priv: i.user.privateAccount,
+          stats: { Pengikut: i.stats && i.stats.followerCount, Mengikuti: i.stats && i.stats.followingCount, Suka: i.stats && i.stats.heartCount, Video: i.stats && i.stats.videoCount } },
+        posts: (p.videos || []).map((v) => ({ cover: abs(v.cover), title: v.title, url: `https://www.tiktok.com/@${i.user.uniqueId}/video/${v.video_id}` })),
+      };
+    } catch (primaryError) {
+      if (ytdlp.hasYtDlp()) {
+        try { return await ytdlp.extractTikTokProfile(u); }
+        catch (fallbackError) { console.warn("yt-dlp profil TikTok:", fallbackError.message); }
+      }
+      throw new Error("Profil TikTok tidak berhasil dibaca. TikTok sedang membatasi permintaan; coba kembali nanti. Detail: " + primaryError.message);
+    }
   }
 
   let publicResult = null, publicError = null;
@@ -454,30 +525,109 @@ async function ttStories(u) {
   }
   return items;
 }
-async function story(platform, u) {
-  u = handleOf(u);
-  if (!u) throw new Error("Isi username dulu");
+async function story(platform, input) {
+  const raw = String(input || "").trim();
   if (platform === "tiktok") {
+    const directStory = (() => {
+      try {
+        const u = new URL(raw);
+        return isTT(raw) && u.protocol === "https:" && /\/story\/\d+/i.test(u.pathname) ? u.toString() : "";
+      } catch (_) { return ""; }
+    })();
+    const hasInstagramService = !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY);
+    if (directStory) {
+      const errors = [];
+      if (hasInstagramService) {
+        try { return await instagrapiRequest("tiktok-story-link", { url: directStory }); }
+        catch (e) { errors.push("tt-dlp link: " + e.message); }
+      }
+      if (ytdlp.hasYtDlp()) {
+        try {
+          const extracted = await ytdlp.extractMedia(directStory, "tiktok", false);
+          if (extracted.items?.length) return { items: extracted.items };
+          if (extracted.images?.length) return { items: extracted.images.map((url) => ({ type: "image", url, cover: url })) };
+          if (extracted.video?.nowm) return { items: [{ type: "video", url: extracted.video.nowm, cover: extracted.cover || null }] };
+        } catch (e) { errors.push("yt-dlp: " + e.message); }
+      }
+      throw new Error("Link Story TikTok tidak dapat diambil. " + errors.join(" | "));
+    }
+
+    const u = handleOf(raw);
+    if (!u) throw new Error("Isi username TikTok atau tempel link Story langsung.");
     let list = null;
     try { list = await ttStories(u); } catch (e) { console.warn("Story TikTok (tikwm):", e.message); }
     if (list && list.length) return { items: list };
-    if (list) throw new Error("Tidak ada story aktif saat ini.");
-    return { external: "https://tikviewer.org/@" + u, note: "Story TikTok dilihat anonim lewat TikViewer." };
+    const errors = [];
+    if (hasInstagramService) {
+      try { return await instagrapiRequest("tiktok-stories", { username: u }); }
+      catch (e) { errors.push("tt-dlp: " + e.message); }
+    }
+    if (list) throw new Error("Tidak ada Story aktif saat ini. " + errors.join(" | "));
+    return { external: "https://tikviewer.org/@" + u, note: "Story TikTok dilihat anonim lewat viewer eksternal. " + errors.join(" | ") };
   }
+  const u = handleOf(raw);
+  if (!u) throw new Error("Isi username dulu");
   if (!/^[\w.]{1,30}$/.test(u)) throw new Error("Username Instagram tidak valid.");
-  return await apifyStart(APIFY_STORY_ACTOR, { usernames: [u], includeStories: true, includeHighlights: false, maxStoriesPerAccount: 100 });
+  const errors = [];
+  // Self-hosted open-source fallback. It works without credentials for stories
+  // Instagram exposes to anonymous/public web sessions; an optional session
+  // can improve access only where the operator's account has permission.
+  if (process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY) {
+    try { return await instagrapiRequest("stories", { username: u }); }
+    catch (e) { errors.push("Instagrapi: " + e.message); }
+  }
+  if (process.env.APIFY_TOKEN) {
+    try { return await apifyStart(APIFY_STORY_ACTOR, { usernames: [u], includeStories: true, includeHighlights: false, maxStoriesPerAccount: 100 }); }
+    catch (e) { errors.push("Apify: " + e.message); }
+  }
+  throw new Error("Story Instagram tidak bisa diambil dari sumber publik saat ini. Deploy service Instagram dari render.yaml untuk mengaktifkan fallback open-source; opsional gunakan APIFY_TOKEN. " + errors.join(" | "));
 }
 
 async function dl(u, name) {
-  let host; try { host = new URL(u); } catch { return fail("URL tidak valid"); }
-  if (host.protocol !== "https:" || !(ALLOW.test(host.hostname) || (process.env.COBALT_API_URL && host.hostname === new URL(process.env.COBALT_API_URL).hostname))) return fail("Sumber file tidak diizinkan", 403);
-  const r = await fetch(u, { headers: { "user-agent": UA, referer: "https://www.tiktok.com/" } });
-  const len = +r.headers.get("content-length") || 0;
-  if (!r.ok || !len || len > 5.5e6) return { statusCode: 302, headers: { location: u }, body: "" }; // file besar: langsung dari server asal
-  const buf = Buffer.from(await r.arrayBuffer());
-  return { statusCode: 200, isBase64Encoded: true, body: buf.toString("base64"), headers: {
-    "content-type": r.headers.get("content-type") || "application/octet-stream",
-    "content-disposition": `attachment; filename="${String(name || "roti-manis").replace(/[^\w.\-]/g, "_")}"` } };
+  let current;
+  try { current = new URL(u); } catch { return fail("URL tidak valid"); }
+  const cobaltHost = (() => {
+    try { return process.env.COBALT_API_URL ? new URL(process.env.COBALT_API_URL).hostname : ""; }
+    catch { return ""; }
+  })();
+  const allowed = (host) => isAllowedMediaHost(host) || (!!cobaltHost && host === cobaltHost);
+  if (current.protocol !== "https:" || !allowed(current.hostname)) return fail("Sumber file tidak diizinkan", 403);
+
+  // Validate each redirect hop to prevent an approved CDN from redirecting
+  // this public endpoint to arbitrary/private addresses.
+  let response = null;
+  for (let hop = 0; hop < 6; hop++) {
+    response = await fetch(current, {
+      headers: { "user-agent": UA, referer: "https://www.tiktok.com/" },
+      redirect: "manual"
+    });
+    if (![301, 302, 303, 307, 308].includes(response.status)) break;
+    const location = response.headers.get("location");
+    if (!location) return fail("Sumber media mengirim redirect tanpa tujuan.", 502);
+    const next = new URL(location, current);
+    if (next.protocol !== "https:" || !allowed(next.hostname)) {
+      return fail("Redirect media mengarah ke host yang tidak diizinkan.", 403);
+    }
+    current = next;
+  }
+  if (!response || [301, 302, 303, 307, 308].includes(response.status)) {
+    return fail("Terlalu banyak redirect saat mengambil file.", 502);
+  }
+  if (!response.ok) return fail("Sumber media gagal mengirim file (HTTP " + response.status + ").", 502);
+  const len = Number(response.headers.get("content-length")) || 0;
+  if (!len || len > 5.5e6) {
+    return { statusCode: 302, headers: { location: current.toString() }, body: "" };
+  }
+  const buf = Buffer.from(await response.arrayBuffer());
+  return {
+    statusCode: 200,
+    isBase64Encoded: true,
+    body: buf.toString("base64"),
+    headers: {
+      "content-type": response.headers.get("content-type") || "application/octet-stream",
+      "content-disposition": `attachment; filename="${String(name || "roti-manis").replace(/[^\w.\-]/g, "_")}"`
+    }
+  };
 }
 
 exports.handler = async (event) => {
@@ -491,7 +641,22 @@ exports.handler = async (event) => {
     if (p.a === "mediap") return json(200, await mediaPoll(p.run, p.ds));
     if (p.a === "dl") return await dl(p.u, p.n);
     if (p.a === "rss") return await rss(p.q, (event.headers || {}).host);
-    if (p.a === "ping") return json(200, { ok: true, versi: VERSI, live_service_url: process.env.LIVE_SERVICE_URL || "", env: { COBALT_API_URL: !!process.env.COBALT_API_URL, APIFY_TOKEN: !!process.env.APIFY_TOKEN, INSTAGRAPI: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY), LIVE_SERVICE_URL: !!process.env.LIVE_SERVICE_URL } });
+    if (p.a === "ping") return json(200, {
+      ok: true,
+      versi: VERSI,
+      live_service_url: process.env.LIVE_SERVICE_URL || "",
+      ig_service_url: process.env.INSTAGRAPI_API_URL || "",
+      env: {
+        YTDLP: ytdlp.hasYtDlp(),
+        COBALT_API_URL: !!process.env.COBALT_API_URL,
+        APIFY_TOKEN: !!process.env.APIFY_TOKEN,
+        INSTAGRAPI: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY),
+        TIKTOK_STORY_FALLBACK: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY),
+        LIVE_SERVICE_URL: !!process.env.LIVE_SERVICE_URL,
+        IG_STORY_FALLBACK: !!(process.env.INSTAGRAPI_API_URL && process.env.INSTAGRAPI_API_KEY) || !!process.env.APIFY_TOKEN,
+        MEDIA_CDN_ALLOWLIST: MEDIA_HOSTS.length
+      }
+    });
     return fail("Aksi tidak dikenal");
   } catch (e) {
     // tikwm memblokir server Netlify: index.html otomatis mencoba langsung dari browser pengunjung kalau balasan backend bukan JSON.

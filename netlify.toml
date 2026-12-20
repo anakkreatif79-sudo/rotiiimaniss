@@ -1,9 +1,11 @@
 [build]
+  command = "npm run build"
   publish = "public"
 
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+  included_files = ["netlify/functions/vendor/yt-dlp_linux"]
 
 [build.environment]
-  NODE_VERSION = "20"
+  NODE_VERSION = "22"

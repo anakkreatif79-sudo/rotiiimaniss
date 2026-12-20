@@ -154,7 +154,7 @@ async function direct(p){
   return null}
 async function api(p){
   let r,j=null,networkError='';
-  try{r=await fetch(API+'?'+new URLSearchParams(p),{cache:'no-store',signal:AbortSignal.timeout(30000)});const raw=await r.text();try{j=JSON.parse(raw)}catch{}}
+  try{r=await fetch(API+'?'+new URLSearchParams(p),{cache:'no-store',signal:AbortSignal.timeout(p.a==='story'||p.a==='profile'||p.a==='video'?55000:30000)});const raw=await r.text();try{j=JSON.parse(raw)}catch{}}
   catch(e){networkError=e&&e.name==='TimeoutError'?'Backend terlalu lama merespons. Coba lagi.':(e&&e.message)||'jaringan tidak tersambung'}
   if(!j){const f=await direct(p);if(f)return f;throw new Error('Backend Roti Manis belum aktif atau tidak mengirim JSON. Pastikan repo GitHub terhubung ke Netlify dan fungsi /.netlify/functions/api ikut ter-deploy. '+networkError)}
   if(!r.ok||j.error)throw new Error(j.error||'Gagal');DIRECT=false;return j}
@@ -171,6 +171,7 @@ async function finishJob(result,action,label){
   return result;
 }
 async function profileData(p,q){
+  if(p==='instagram')await warmInstagramService();
   let result=await api({a:'profile',p,q});
   if(result.run)result=await finishJob(result,'profilep','Mengambil data profil Instagram');
   return result;
@@ -212,8 +213,8 @@ function showStory(d){
 const WK='rm_watch',sleep=t=>new Promise(r=>setTimeout(r,t));
 const wget=()=>{try{return JSON.parse(localStorage.getItem(WK)||'{}')}catch{return{}}};
 const wset=o=>{try{localStorage.setItem(WK,JSON.stringify(o))}catch{}};
-let liveSource=null;
-function stopLive(){if(liveSource){liveSource.close();liveSource=null}}
+let liveSource=null,liveKeepAlive=null;
+function stopLive(){if(liveSource){liveSource.close();liveSource=null}if(liveKeepAlive){clearInterval(liveKeepAlive);liveKeepAlive=null}}
 const reset=()=>{if(S.m!=='live')stopLive();if(S.m==='pantau')renderWatch();else $('#out').replaceChildren()};
 function diff(a,b){const c=[];for(const k in b.stats){const d=(b.stats[k]||0)-((a.stats||{})[k]||0);if(d)c.push(k+' '+(d>0?'+':'')+d)}
   if(a.bio!==b.bio)c.push('Bio berubah');if(a.name!==b.name)c.push('Nama berubah');if(a.priv!==b.priv)c.push('Akun jadi '+(b.priv?'privat':'publik'));return c}
@@ -232,6 +233,31 @@ function renderWatch(){
     return h('div',{class:'card'},h('div',{class:'row'},img(n.avatar,'av'),h('div',{},h('p',{class:'t'},n.name||n.handle),h('div',{class:'mu'},'@'+n.handle+(n.priv?' · privat':'')),h('div',{class:'mu'},Object.entries(n.stats).map(([a,b])=>a+' '+fmt(b||0)).join(' · ')))),
       h('p',{class:n.changes&&n.changes.length?'t err':'mu',style:'margin:12px 0 0;text-align:left'},n.changes===null?'Baru ditambahkan. Cek lagi nanti untuk lihat perubahan.':n.changes.length?'Berubah: '+n.changes.join(', '):'Tidak ada perubahan sejak '+new Date(n.since).toLocaleString('id-ID')),
       h('div',{class:'acts'},h('button',{class:'btn ghost',onclick:async e=>{e.target.disabled=true;try{await refresh(k,n.p,n.handle)}catch(x){}renderWatch()}},'Cek'),h('button',{class:'btn ghost',onclick:()=>{const z=wget();delete z[k];wset(z);renderWatch()}},'Hapus')))}))}
+async function waitForCompanionHealth(base,label,maxWait=90000){
+  const deadline=Date.now()+maxWait;let last='belum ada respons';
+  while(Date.now()<deadline){
+    try{
+      const r=await fetch(base+'/health',{cache:'no-store',mode:'cors',signal:AbortSignal.timeout(9000)});
+      const raw=await r.text();let data={};try{data=JSON.parse(raw)}catch{throw new Error('host sedang menyiapkan service (respons bukan JSON)')}
+      if(r.ok&&data.ok)return data;
+      last=data.detail||data.error||('HTTP '+r.status);
+    }catch(e){last=e.message||'koneksi gagal'}
+    await sleep(3500);
+  }
+  throw new Error(label+' belum sehat setelah menunggu. '+last);
+}
+async function warmInstagramService(){
+  try{
+    const r=await fetch(API+'?a=ping',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    const j=await r.json();
+    const base=String(j.ig_service_url||'').trim().replace(/\/+$/,'');
+    if(!r.ok||!j.ok||!base||(!j.env?.INSTAGRAPI&&!j.env?.TIKTOK_STORY_FALLBACK))return false;
+    // Render Free may show a temporary HTML loading page while the service wakes.
+    // Retry health checks instead of failing before Netlify/Apify fallbacks run.
+    await waitForCompanionHealth(base,'Service Instagram/TikTok',90000);
+    return true;
+  }catch(e){console.warn('Roti Manis companion warm-up:',e.message||e);return false}
+}
 async function liveServiceUrl(){
   let r,j;
   try{r=await fetch(API+'?a=ping',{cache:'no-store',signal:AbortSignal.timeout(12000)});j=await r.json()}
@@ -241,14 +267,10 @@ async function liveServiceUrl(){
   if(!base)return '';
   try{const parsed=new URL(base);if(!['https:','http:'].includes(parsed.protocol))throw new Error('URL layanan bukan HTTP/HTTPS.');if(location.protocol==='https:'&&parsed.protocol!=='https:')throw new Error('LIVE_SERVICE_URL harus memakai HTTPS agar browser tidak memblokir koneksi campuran.')}
   catch(e){throw new Error('LIVE_SERVICE_URL tidak valid: '+e.message)}
-  try{
-    const check=await fetch(base+'/health',{cache:'no-store',mode:'cors',signal:AbortSignal.timeout(10000)});
-    const data=await check.json();
-    if(!check.ok||!data.ok)throw new Error(data.error||'Health check tidak OK');
-  }catch(e){throw new Error('Server LIVE belum sehat atau CORS belum mengizinkan https://roti-manis.netlify.app. Periksa '+base+'/health dan LIVE_ALLOWED_ORIGINS pada host LIVE. Detail: '+(e.message||'koneksi gagal'))}
+  try{await waitForCompanionHealth(base,'Server LIVE',100000)}
+  catch(e){throw new Error('Server LIVE belum sehat atau CORS belum mengizinkan https://roti-manis.netlify.app. Periksa '+base+'/health dan LIVE_ALLOWED_ORIGINS pada host LIVE. Detail: '+e.message)}
   return base;
 }
-
 function liveStatus(el,state,message){el.dataset.state=state||'connecting';el.textContent=message||'Menghubungkan…'}
 function showLiveItem(feed,type,data){
   const u=data.user||{},name=u.nickname||u.username||'Pengguna TikTok';
@@ -290,6 +312,9 @@ async function startLiveReader(input){
   paintMetrics();
   const endpoint=new URL('/events',base);endpoint.searchParams.set('username',username);
   const source=new EventSource(endpoint.toString());liveSource=source;
+  // Render Free services can sleep when idle; a small health request keeps an
+  // actively watched LIVE service awake. The timer stops with the EventSource.
+  liveKeepAlive=setInterval(()=>{fetch(base+'/health',{cache:'no-store',mode:'cors'}).catch(()=>{})},5*60*1000);
   source.addEventListener('status',event=>{
     let data={};try{data=JSON.parse(event.data)}catch{}
     if(data.state==='connected')liveStatus(status,'connected','LIVE tersambung');
@@ -307,13 +332,14 @@ async function startLiveReader(input){
   source.addEventListener('live-error',event=>{let data;try{data=JSON.parse(event.data)}catch{}liveStatus(status,'failed',data.message||'Layanan LIVE mengalami kendala')});
   source.onerror=()=>{if(liveSource!==source)return;if(source.readyState===EventSource.CLOSED)liveStatus(status,'failed','Koneksi ditutup server. Periksa log host LIVE.');else liveStatus(status,'connecting','Koneksi terganggu · mencoba lagi…')};
 }
-function setup(){$('#out').replaceChildren(h('div',{class:'card'},h('p',{class:'t'},'Story Instagram butuh satu kali setup'),h('p',{class:'mu',style:'margin:0 0 8px'},'Untuk akun publik, Roti Manis memakai Actor Apify agar Story bisa diambil tanpa login Instagram. Token disimpan di server Netlify, bukan di browser. Biaya mengikuti pemakaian; cek tarif Apify sebelum mengaktifkannya.'),
-  h('ol',{class:'mu',style:'margin:0;padding-left:20px'},h('li',{},'Daftar di apify.com, lalu buka Settings → API & Integrations dan salin Personal API token.'),h('li',{},'Di Netlify: Site configuration → Environment variables → Add a variable. Key: APIFY_TOKEN, Value: token tadi.'),h('li',{},'Deploys → Trigger deploy → Deploy site. Setelah selesai, coba lagi.')),h('p',{class:'mu',style:'margin:12px 0 0'},'Alternatif: isi IG_VIEWER di script public/index.html dengan alamat viewer publik yang kamu percaya (pakai {user} untuk username). Viewer pihak ketiga bisa berubah, memasang iklan, atau berhenti bekerja.')))}
+function setup(){$('#out').replaceChildren(h('div',{class:'card'},h('p',{class:'t'},'Story Instagram butuh satu kali setup'),h('p',{class:'mu',style:'margin:0 0 8px'},'Roti Manis memakai service open-source Instagrapi dan Instaloader. Untuk Story yang hanya terlihat setelah login, service perlu sesi akun Instagram layanan yang kamu kendalikan. Akun privat dan Close Friends tetap mengikuti izin akun tersebut.'),
+  h('ol',{class:'mu',style:'margin:0;padding-left:20px'},h('li',{},'Deploy Blueprint render.yaml dari repository GitHub Roti Manis.'),h('li',{},'Tambahkan INSTAGRAPI_API_URL dan INSTAGRAPI_API_KEY di Environment Variables Netlify.'),h('li',{},'Jika Story masih meminta login, isi IG_USERNAME dan INSTALOADER_SESSION_B64 di Environment Variables service Instagram Render, lalu deploy ulang service.'),h('li',{},'Alternatif tanpa sesi: APIFY_TOKEN di Netlify untuk Story publik; periksa biaya Actor terlebih dahulu.')),h('p',{class:'mu',style:'margin:12px 0 0'},'Jangan masukkan password atau token ke HTML maupun repository GitHub.')))}
 async function go(){
   const q=$('#q').value.trim();if(!q)return msg('Isi dulu ya.');
   const b=$('#go');b.disabled=true;const t=b.textContent;b.replaceChildren(h('span',{class:'spin'}));
   try{
     if(S.m==='download'){
+      if(S.p==='instagram')await warmInstagramService();
       let result=await api({a:'video',q,mp3:S.q==='mp3'&&S.p!=='tiktok'?'1':''});
       if(result.run)result=await finishJob(result,'mediap','Mengambil media Instagram');
       showVideo(result);
@@ -322,6 +348,7 @@ async function go(){
     else if(S.m==='profil')showProfile(await profileData(S.p,q));
     else if(S.m==='live'){await startLiveReader(q)}
     else{
+      await warmInstagramService();
       let result=await api({a:'story',p:S.p,q});
       if(result.run)result=await finishJob(result,'storyp','Mengambil Story Instagram');
       showStory(result);
